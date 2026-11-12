@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "examples": {
+    "command_set_volume": {
+      "type": "command",
+      "version": 1,
+      "id": "2c8d3f6e-91c2-4f95-82bb-1c64e2e30101",
+      "timestamp": "2026-11-11T03:00:00Z",
+      "action": "audio.set_volume",
+      "payload": {
+        "value": 65
+      }
+    },
+    "state_audio": {
+      "type": "state",
+      "version": 1,
+      "id": "2c8d3f6e-91c2-4f95-82bb-1c64e2e30101",
+      "timestamp": "2026-11-11T03:00:00Z",
+      "action": "audio.state",
+      "payload": {
+        "volume": 65,
+        "muted": false,
+        "defaultDeviceId": "{0.0.0.00000000}.{speakers-guid}",
+        "devices": [
+          {
+            "id": "{0.0.0.00000000}.{speakers-guid}",
+            "name": "Speakers (Realtek Audio)",
+            "isDefault": true,
+            "state": "active"
+          }
+        ]
+      }
+    },
+    "command_set_brightness": {
+      "type": "command",
+      "version": 1,
+      "id": "59b944f0-6b4d-4d4b-a1a7-9c1ef6510202",
+      "timestamp": "2026-11-11T03:00:01Z",
+      "action": "display.set_brightness",
+      "payload": {
+        "displayId": "ext-dp-1",
+        "value": 50
+      }
+    },
+    "error_unsupported": {
+      "type": "error",
+      "version": 1,
+      "id": "59b944f0-6b4d-4d4b-a1a7-9c1ef6510202",
+      "timestamp": "2026-11-11T03:00:01Z",
+      "action": "display.set_brightness",
+      "payload": {
+        "code": "HARDWARE_UNSUPPORTED",
+        "message": "External monitor did not respond to DDC/CI VCP 0x10."
+      }
+    }
+  }
+}
+

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Never extend DeskDock into display cutouts (notch / punch-hole); keep cutout strip black. -->
+    <style name="LaunchTheme" parent="DeskDockLaunchBase">
+        <item name="android:windowLayoutInDisplayCutoutMode">never</item>
+    </style>
+    <style name="NormalTheme" parent="DeskDockNormalBase">
+        <item name="android:windowLayoutInDisplayCutoutMode">never</item>
+    </style>
+</resources>
+
