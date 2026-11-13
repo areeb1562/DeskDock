@@ -187,29 +187,52 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
                 throw new ArgumentException($"Unsupported button '{button}'.");
         }
 
+        bool throwOnBlocked = _sendInputs != SendMouseInputsNativeCore;
         switch (action.Trim().ToLowerInvariant())
         {
             case "down":
-                SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)]);
+                SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: throwOnBlocked);
                 break;
             case "up":
-                SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)]);
+                SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: throwOnBlocked);
                 break;
             case "click":
-                SendMouseInputs(
-                [
-                    CreateMouseInput(0, 0, 0, downFlag),
-                    CreateMouseInput(0, 0, 0, upFlag)
-                ]);
+                if (_sendInputs == SendMouseInputsNativeCore)
+                {
+                    SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
+                    Thread.Sleep(15);
+                    SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
+                }
+                else
+                {
+                    SendMouseInputs(
+                    [
+                        CreateMouseInput(0, 0, 0, downFlag),
+                        CreateMouseInput(0, 0, 0, upFlag)
+                    ], throwOnBlocked: throwOnBlocked);
+                }
                 break;
             case "double":
-                SendMouseInputs(
-                [
-                    CreateMouseInput(0, 0, 0, downFlag),
-                    CreateMouseInput(0, 0, 0, upFlag),
-                    CreateMouseInput(0, 0, 0, downFlag),
-                    CreateMouseInput(0, 0, 0, upFlag)
-                ]);
+                if (_sendInputs == SendMouseInputsNativeCore)
+                {
+                    SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
+                    Thread.Sleep(15);
+                    SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
+                    Thread.Sleep(40);
+                    SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
+                    Thread.Sleep(15);
+                    SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
+                }
+                else
+                {
+                    SendMouseInputs(
+                    [
+                        CreateMouseInput(0, 0, 0, downFlag),
+                        CreateMouseInput(0, 0, 0, upFlag),
+                        CreateMouseInput(0, 0, 0, downFlag),
+                        CreateMouseInput(0, 0, 0, upFlag)
+                    ], throwOnBlocked: throwOnBlocked);
+                }
                 break;
             default:
                 throw new ArgumentException($"Unsupported button action '{action}'.");
@@ -489,10 +512,45 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
             return;
         }
 
-        SendMouseInputs(
-            [CreateMouseInput(intDx, intDy, 0, MouseEventMove)],
-            throwOnBlocked: false,
-            allowStreamNotice: !fromPacer);
+        if (_sendInputs == SendMouseInputsNativeCore)
+        {
+            NativeMethods.POINT before = default;
+            bool gotPos = NativeMethods.GetCursorPos(out before);
+
+            SendMouseInputs(
+                [CreateMouseInput(intDx, intDy, 0, MouseEventMove)],
+                throwOnBlocked: false,
+                allowStreamNotice: false);
+
+            if (gotPos && NativeMethods.GetCursorPos(out NativeMethods.POINT after))
+            {
+                // If SendInput was dropped or rejected (e.g. desktop focus transition or no active window),
+                // update hardware cursor directly via SetCursorPos so the cursor never freezes on desktop.
+                bool movedX = intDx == 0 || after.X != before.X;
+                bool movedY = intDy == 0 || after.Y != before.Y;
+                if (!movedX || !movedY)
+                {
+                    NativeMethods.SetCursorPos(before.X + intDx, before.Y + intDy);
+                }
+            }
+
+            // Release any stale capture left behind by closing or minimized windows
+            if (_pressedButtonsMask == MouseButtonsMask.None)
+            {
+                nint captureHwnd = NativeMethods.GetCapture();
+                if (captureHwnd != nint.Zero && (!NativeMethods.IsWindow(captureHwnd) || !NativeMethods.IsWindowVisible(captureHwnd)))
+                {
+                    NativeMethods.ReleaseCapture();
+                }
+            }
+        }
+        else
+        {
+            SendMouseInputs(
+                [CreateMouseInput(intDx, intDy, 0, MouseEventMove)],
+                throwOnBlocked: false,
+                allowStreamNotice: false);
+        }
     }
 
     private void SignalPacerSafe()
@@ -1018,5 +1076,35 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
 
         [DllImport("user32.dll")]
         internal static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, nint dwExtraInfo);
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct POINT
+        {
+            public int X;
+            public int Y;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetCursorPos(out POINT lpPoint);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool SetCursorPos(int x, int y);
+
+        [DllImport("user32.dll")]
+        internal static extern nint GetCapture();
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool ReleaseCapture();
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool IsWindow(nint hWnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool IsWindowVisible(nint hWnd);
     }
 }
