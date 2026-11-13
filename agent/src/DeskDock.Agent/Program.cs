@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using DeskDock.Core.Apps;
 using DeskDock.Core.Audio;
@@ -44,6 +46,7 @@ static class Program
         }
 
         ApplicationConfiguration.Initialize();
+        ConfigureProcessPerformance();
         bool startMinimized = args.Contains("--minimized", StringComparer.OrdinalIgnoreCase);
         Application.Run(new AgentTrayContext(startMinimized));
         return 0;
@@ -82,4 +85,59 @@ static class Program
         Console.WriteLine(JsonSerializer.Serialize(summary, ProtocolConstants.JsonOptions));
         return 0;
     }
+
+    private static void ConfigureProcessPerformance()
+    {
+        try
+        {
+            Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.AboveNormal;
+        }
+        catch
+        {
+            // Ignore if priority elevation is restricted
+        }
+
+        try
+        {
+            // Disable Windows 11 EcoQoS (Efficiency Mode) throttling when minimized
+            var throttling = new PROCESS_POWER_THROTTLING_STATE
+            {
+                Version = 1,
+                ControlMask = 0x1, // PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+                StateMask = 0      // Disable execution speed throttling
+            };
+            int size = Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>();
+            nint ptr = Marshal.AllocHGlobal(size);
+            try
+            {
+                Marshal.StructureToPtr(throttling, ptr, false);
+                _ = SetProcessInformation(Process.GetCurrentProcess().Handle, ProcessPowerThrottling, ptr, (uint)size);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(ptr);
+            }
+        }
+        catch
+        {
+            // EcoQoS API not supported on older Windows builds
+        }
+    }
+
+    private const int ProcessPowerThrottling = 0x4;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PROCESS_POWER_THROTTLING_STATE
+    {
+        public uint Version;
+        public uint ControlMask;
+        public uint StateMask;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessInformation(
+        nint hProcess,
+        int ProcessInformationClass,
+        nint ProcessInformation,
+        uint ProcessInformationSize);
 }

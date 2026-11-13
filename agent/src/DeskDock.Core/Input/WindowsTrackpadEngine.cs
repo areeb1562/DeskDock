@@ -616,6 +616,14 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
                 return;
             }
 
+            // Fallback for background/minimized execution when SendInput is blocked by foreground window privileges
+            if (TryFallbackDispatchLocked(inputs))
+            {
+                _consecutiveBlockedStreamInputs = 0;
+                FlushPendingButtonReleasesLocked(inputs);
+                return;
+            }
+
             RecordFailedButtonReleasesLocked(inputs);
         }
 
@@ -631,6 +639,43 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
     }
 
     private INPUT[]? _lastUnsentSlice;
+
+    private bool TryFallbackDispatchLocked(INPUT[] inputs)
+    {
+        // Only use native mouse_event / keybd_event fallback when using real OS SendInput (not test mock)
+        if (_sendInputs != SendMouseInputsNativeCore)
+        {
+            return false;
+        }
+
+        var slice = _lastUnsentSlice ?? inputs;
+        if (slice.Length == 0) return true;
+
+        try
+        {
+            for (int i = 0; i < slice.Length; i++)
+            {
+                var input = slice[i];
+                if (input.Type == InputMouse)
+                {
+                    var m = input.Union.Mouse;
+                    NativeMethods.mouse_event(m.DwFlags, m.Dx, m.Dy, m.MouseData, m.DwExtraInfo);
+                }
+                else if (input.Type == InputKeyboard)
+                {
+                    var k = input.Union.Keyboard;
+                    NativeMethods.keybd_event((byte)k.WVk, (byte)k.WScan, k.DwFlags, k.DwExtraInfo);
+                }
+            }
+
+            RecordSentButtonsLocked(slice);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     private bool TryDispatchBatchLocked(INPUT[] inputs, out int lastError)
     {
@@ -963,5 +1008,11 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool CloseHandle(IntPtr hObject);
+
+        [DllImport("user32.dll")]
+        internal static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, nint dwExtraInfo);
+
+        [DllImport("user32.dll")]
+        internal static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, nint dwExtraInfo);
     }
 }

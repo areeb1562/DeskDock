@@ -771,6 +771,16 @@ public sealed class PairingStatusForm : Form
         }
     }
 
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (WindowState == FormWindowState.Minimized)
+        {
+            Hide();
+            WindowState = FormWindowState.Normal;
+        }
+    }
+
     private void UpdateActionStates()
     {
         bool hasSelection = _pairedDevicesList.SelectedIndex >= 0;

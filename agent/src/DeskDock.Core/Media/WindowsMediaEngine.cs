@@ -318,15 +318,36 @@ public sealed class WindowsMediaEngine : IMediaEngine, IDisposable
             album = string.IsNullOrWhiteSpace(props?.AlbumTitle) ? null : props.AlbumTitle;
 
             string trackKey = $"{appName}|{title}|{artist}|{album}";
-            if (string.Equals(_cachedTrackKey, trackKey, StringComparison.Ordinal))
+            if (string.Equals(_cachedTrackKey, trackKey, StringComparison.Ordinal) && !string.IsNullOrEmpty(_cachedThumbnailBase64))
             {
                 thumbnailBase64 = _cachedThumbnailBase64;
             }
             else
             {
                 thumbnailBase64 = await TryReadThumbnailBase64Async(props?.Thumbnail).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(thumbnailBase64) && props?.Thumbnail is not null)
+                {
+                    // Retry once after brief pause if stream was temporarily locked during track loading
+                    await Task.Delay(250).ConfigureAwait(false);
+                    try
+                    {
+                        var freshProps = await session.TryGetMediaPropertiesAsync();
+                        thumbnailBase64 = await TryReadThumbnailBase64Async(freshProps?.Thumbnail ?? props.Thumbnail).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Ignore retry failures
+                    }
+                }
+
                 _cachedTrackKey = trackKey;
                 _cachedThumbnailBase64 = thumbnailBase64;
+
+                // If thumbnail is still null for an active track, schedule a delayed retry to refresh and publish
+                if (string.IsNullOrEmpty(thumbnailBase64) && (!string.IsNullOrEmpty(title) || !string.IsNullOrEmpty(artist)))
+                {
+                    ScheduleDelayedThumbnailRetry(session, trackKey);
+                }
             }
         }
         catch
@@ -523,6 +544,46 @@ public sealed class WindowsMediaEngine : IMediaEngine, IDisposable
 
         int spread = Math.Max(maxR - minR, Math.Max(maxG - minG, maxB - minB));
         return spread <= 24;
+    }
+
+    private int _retryCounter;
+
+    private void ScheduleDelayedThumbnailRetry(GlobalSystemMediaTransportControlsSession session, string expectedTrackKey)
+    {
+        int count = Interlocked.Increment(ref _retryCounter);
+        if (count > 3)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(1000).ConfigureAwait(false);
+            if (Volatile.Read(ref _disposed) != 0) return;
+            try
+            {
+                var props = await session.TryGetMediaPropertiesAsync();
+                if (props?.Thumbnail is not null)
+                {
+                    string? thumb = await TryReadThumbnailBase64Async(props.Thumbnail).ConfigureAwait(false);
+                    if (!string.IsNullOrEmpty(thumb))
+                    {
+                        string currentKey = $"{FormatAppName(session.SourceAppUserModelId)}|{props.Title}|{props.Artist}|{props.AlbumTitle}";
+                        if (string.Equals(expectedTrackKey, currentKey, StringComparison.Ordinal))
+                        {
+                            _cachedTrackKey = currentKey;
+                            _cachedThumbnailBase64 = thumb;
+                            Interlocked.Exchange(ref _retryCounter, 0);
+                            await RefreshAndPublishAsync().ConfigureAwait(false);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore background retry error
+            }
+        });
     }
 
     public void Dispose()

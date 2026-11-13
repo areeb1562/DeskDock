@@ -517,13 +517,22 @@ class MediaPlaybackTimeline extends StatefulWidget {
 
 class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
   Timer? _tickTimer;
-  int _elapsedTickOffset = 0;
   int? _draggingSeekSeconds;
+  DateTime _lastAnchorTime = DateTime.now();
+  double _anchorSeconds = 0.0;
+  double _displaySeconds = 0.0;
 
   @override
   void initState() {
     super.initState();
+    _resetAnchor();
     _syncTicker();
+  }
+
+  void _resetAnchor() {
+    _anchorSeconds = (widget.media.positionSeconds ?? 0).toDouble();
+    _displaySeconds = _anchorSeconds;
+    _lastAnchorTime = DateTime.now();
   }
 
   @override
@@ -536,10 +545,11 @@ class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
         (widget.media.durationSeconds ?? 0) <= 0) {
       _draggingSeekSeconds = null;
     }
+
     if (trackChanged ||
         oldWidget.media.positionSeconds != widget.media.positionSeconds ||
         oldWidget.media.isPlaying != widget.media.isPlaying) {
-      _elapsedTickOffset = 0;
+      _resetAnchor();
       _syncTicker();
     }
   }
@@ -548,11 +558,15 @@ class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
     _tickTimer?.cancel();
     if (widget.media.hasSession &&
         widget.media.isPlaying &&
-        widget.media.durationSeconds != null &&
-        widget.media.durationSeconds! > 0) {
-      _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted && _draggingSeekSeconds == null) {
-          setState(() => _elapsedTickOffset++);
+        (widget.media.durationSeconds ?? 0) > 0) {
+      // 10 fps (100 ms) smooth slide animation for the dot without stalling test pumpAndSettle
+      _tickTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+        if (!mounted || _draggingSeekSeconds != null) return;
+        final duration = (widget.media.durationSeconds ?? 0).toDouble();
+        final elapsed = DateTime.now().difference(_lastAnchorTime).inMilliseconds / 1000.0;
+        final next = (_anchorSeconds + elapsed).clamp(0.0, duration);
+        if ((next - _displaySeconds).abs() >= 0.05) {
+          setState(() => _displaySeconds = next);
         }
       });
     }
@@ -568,16 +582,15 @@ class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
   Widget build(BuildContext context) {
     final media = widget.media;
     final duration = media.durationSeconds ?? 0;
-    final rawPos = media.positionSeconds ?? 0;
-    final livePos = duration > 0
-        ? (rawPos + _elapsedTickOffset).clamp(0, duration)
-        : 0;
     final isDragging = _draggingSeekSeconds != null;
-    final currentPos = isDragging && duration > 0
+    final currentPosSeconds = isDragging && duration > 0
         ? _draggingSeekSeconds!.clamp(0, duration)
-        : livePos;
-    final progress =
-        duration > 0 ? (currentPos / duration).clamp(0.0, 1.0) : 0.0;
+        : _displaySeconds.floor().clamp(0, duration);
+    final progress = duration > 0
+        ? (isDragging
+            ? (_draggingSeekSeconds! / duration).clamp(0.0, 1.0)
+            : (_displaySeconds / duration).clamp(0.0, 1.0))
+        : 0.0;
     final canSeek = widget.enabled &&
         media.hasSession &&
         media.canSeek &&
@@ -611,7 +624,7 @@ class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
     }
 
     return MediaProgressBarRow(
-      currentSeconds: currentPos,
+      currentSeconds: currentPosSeconds,
       durationSeconds: duration,
       progress: progress,
       canSeek: canSeek,
@@ -630,7 +643,9 @@ class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
         HapticFeedback.lightImpact();
         setState(() {
           _draggingSeekSeconds = null;
-          _elapsedTickOffset = 0;
+          _anchorSeconds = sec.toDouble();
+          _displaySeconds = sec.toDouble();
+          _lastAnchorTime = DateTime.now();
         });
         widget.onSeek?.call(sec);
       },
