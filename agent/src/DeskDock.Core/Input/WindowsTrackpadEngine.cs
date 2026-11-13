@@ -590,6 +590,15 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
             allSent = TryDispatchBatchLocked(inputs, out lastError);
             if (!allSent)
             {
+                // In production with native OS SendInput, try immediate mouse_event / keybd_event fallback
+                // without waiting or blocking when desktop focus changes (minimizing, closing apps, desktop shell).
+                if (TryFallbackDispatchLocked(inputs))
+                {
+                    _consecutiveBlockedStreamInputs = 0;
+                    FlushPendingButtonReleasesLocked(inputs);
+                    return;
+                }
+
                 // Re-bind to the active input desktop and retry the unsent suffix once.
                 var remainingSlice = _lastUnsentSlice ?? inputs;
                 var retryResult = _runOnInputDesktop(() => _sendInputs(remainingSlice));
@@ -628,11 +637,6 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
         }
 
         if (throwOnBlocked)
-        {
-            throw CreateInputBlockedException(lastError);
-        }
-
-        if (allowStreamNotice && ShouldSurfaceStreamBlockedError())
         {
             throw CreateInputBlockedException(lastError);
         }
@@ -887,7 +891,7 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
             Name = "DeskDock-InputDesktopRetry"
         };
         worker.Start();
-        worker.Join(TimeSpan.FromMilliseconds(250));
+        worker.Join(TimeSpan.FromMilliseconds(20));
         _ = NativeMethods.CloseDesktop(inputDesktop);
         return workerResult;
     }

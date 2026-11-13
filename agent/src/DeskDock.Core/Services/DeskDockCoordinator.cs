@@ -611,7 +611,7 @@ public sealed class DeskDockCoordinator : IDeskDockCoordinator, IDisposable
             _trackpad.MoveRelative(dx, dy);
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = true }, id: envelope.Id);
         }
-        catch (InvalidOperationException) when (IsWorkstationLocked())
+        catch (InvalidOperationException)
         {
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = false }, id: envelope.Id);
         }
@@ -633,7 +633,7 @@ public sealed class DeskDockCoordinator : IDeskDockCoordinator, IDisposable
             _trackpad.SendButton(button, action);
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = true }, id: envelope.Id);
         }
-        catch (InvalidOperationException) when (IsWorkstationLocked())
+        catch (InvalidOperationException)
         {
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = false }, id: envelope.Id);
         }
@@ -653,7 +653,7 @@ public sealed class DeskDockCoordinator : IDeskDockCoordinator, IDisposable
             _trackpad.Scroll(hasDx ? dx : 0, hasDy ? dy : 0);
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = true }, id: envelope.Id);
         }
-        catch (InvalidOperationException) when (IsWorkstationLocked())
+        catch (InvalidOperationException)
         {
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = false }, id: envelope.Id);
         }
@@ -671,7 +671,7 @@ public sealed class DeskDockCoordinator : IDeskDockCoordinator, IDisposable
             _trackpad.TypeText(text);
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = true }, id: envelope.Id);
         }
-        catch (InvalidOperationException) when (IsWorkstationLocked())
+        catch (InvalidOperationException)
         {
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = false }, id: envelope.Id);
         }
@@ -690,7 +690,7 @@ public sealed class DeskDockCoordinator : IDeskDockCoordinator, IDisposable
             _trackpad.SendKey(key, count);
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = true }, id: envelope.Id);
         }
-        catch (InvalidOperationException) when (IsWorkstationLocked())
+        catch (InvalidOperationException)
         {
             return ProtocolEnvelope.Create(MessageTypes.State, ProtocolActions.TrackpadState, new { ok = false }, id: envelope.Id);
         }

@@ -99,12 +99,21 @@ static class Program
 
         try
         {
-            // Disable Windows 11 EcoQoS (Efficiency Mode) throttling when minimized
+            // Set 1ms system timer resolution for ultra-low latency background pacer ticks
+            _ = timeBeginPeriod(1);
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            // Disable Windows 11 EcoQoS (Efficiency Mode) and timer resolution throttling when minimized
             var throttling = new PROCESS_POWER_THROTTLING_STATE
             {
                 Version = 1,
-                ControlMask = 0x1, // PROCESS_POWER_THROTTLING_EXECUTION_SPEED
-                StateMask = 0      // Disable execution speed throttling
+                ControlMask = 0x1 | 0x4, // PROCESS_POWER_THROTTLING_EXECUTION_SPEED | PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION
+                StateMask = 0             // Disable throttling
             };
             int size = Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>();
             nint ptr = Marshal.AllocHGlobal(size);
@@ -133,6 +142,9 @@ static class Program
         public uint ControlMask;
         public uint StateMask;
     }
+
+    [DllImport("winmm.dll", EntryPoint = "timeBeginPeriod", SetLastError = true)]
+    private static extern uint timeBeginPeriod(uint uMilliseconds);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetProcessInformation(
