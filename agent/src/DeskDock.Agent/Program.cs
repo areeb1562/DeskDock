@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using DeskDock.Core.Apps;
 using DeskDock.Core.Audio;
+using DeskDock.Core.Configuration;
 using DeskDock.Core.Display;
 using DeskDock.Core.Media;
 using DeskDock.Protocol;
@@ -47,6 +48,18 @@ static class Program
 
         ApplicationConfiguration.Initialize();
         ConfigureProcessPerformance();
+
+        try
+        {
+            if (WindowsStartupManager.IsEnabled())
+            {
+                WindowsStartupManager.SetEnabled(true);
+            }
+        }
+        catch
+        {
+        }
+
         bool startMinimized = args.Contains("--minimized", StringComparer.OrdinalIgnoreCase);
         Application.Run(new AgentTrayContext(startMinimized));
         return 0;
