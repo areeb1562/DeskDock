@@ -4,6 +4,8 @@ Turn an old or spare Android phone into a desk control screen for your Windows P
 
 Put your phone under your monitor, connect it to the same Wi-Fi as your PC, and use it to control volume, brightness, music, apps, mouse/keyboard, and power.
 
+![DeskDock Home screen](assets/home.jpg)
+
 ## Download
 
 | Platform | File | Size | Download |
