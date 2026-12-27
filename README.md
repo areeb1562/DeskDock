@@ -6,10 +6,10 @@ Put your phone under your monitor, connect it to the same Wi-Fi as your PC, and 
 
 ## Download
 
-| Platform | Download |
-| --- | --- |
-| Windows | [Windows Agent](https://github.com/areeb1562/DeskDock/raw/main/releases/DeskDock.Agent.exe) |
-| Android | [Android EXE](https://github.com/areeb1562/DeskDock/raw/main/releases/DeskDock.apk) |
+| Platform | File | Size | Download |
+| :--- | :--- | :---: | :---: |
+| **Windows** | `DeskDock.Agent.exe` | 65.9 MB | [![Windows Agent](https://img.shields.io/badge/Windows%20Agent-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/areeb1562/DeskDock/raw/main/releases/DeskDock.Agent.exe) |
+| **Android** | `DeskDock.apk` | 67.8 MB | [![Android EXE](https://img.shields.io/badge/Android%20EXE-34A853?style=for-the-badge&logo=android&logoColor=white)](https://github.com/areeb1562/DeskDock/raw/main/releases/DeskDock.apk) |
 
 ## What it does
 
@@ -28,7 +28,3 @@ Put your phone under your monitor, connect it to the same Wi-Fi as your PC, and 
 2. When Windows asks about the firewall, allow access on your private Wi-Fi network (or click **Allow Firewall (LAN)** inside the app).
 3. Download and install **Android EXE** on your phone.
 4. Make sure both are on the same Wi-Fi, open DeskDock on your phone, and pair it by picking your PC from the list, scanning the QR code, or typing in the IP address and 6-digit PIN.
-
-## Building from source
-
-If you want to build DeskDock yourself instead of using the downloads above, see [Setup.md](Setup.md).
