@@ -167,6 +167,21 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
         // Land the pointer at its exact queued stopping position before clicking.
         FlushPendingMove();
 
+        // Release any stale window capture left behind by closing or minimized windows
+        // so that clicking always reaches the desktop/window under the cursor.
+        if (_sendInputs == SendMouseInputsNativeCore)
+        {
+            try
+            {
+                nint captureHwnd = NativeMethods.GetCapture();
+                if (captureHwnd != nint.Zero && (!NativeMethods.IsWindow(captureHwnd) || !NativeMethods.IsWindowVisible(captureHwnd) || NativeMethods.IsIconic(captureHwnd)))
+                {
+                    NativeMethods.ReleaseCapture();
+                }
+            }
+            catch { }
+        }
+
         uint downFlag;
         uint upFlag;
         switch (button.Trim().ToLowerInvariant())
@@ -192,16 +207,26 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
         {
             case "down":
                 SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: throwOnBlocked);
+                if (_sendInputs == SendMouseInputsNativeCore)
+                {
+                    NativeMethods.mouse_event(downFlag, 0, 0, 0, nint.Zero);
+                }
                 break;
             case "up":
                 SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: throwOnBlocked);
+                if (_sendInputs == SendMouseInputsNativeCore)
+                {
+                    NativeMethods.mouse_event(upFlag, 0, 0, 0, nint.Zero);
+                }
                 break;
             case "click":
                 if (_sendInputs == SendMouseInputsNativeCore)
                 {
                     SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
+                    NativeMethods.mouse_event(downFlag, 0, 0, 0, nint.Zero);
                     Thread.Sleep(15);
                     SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
+                    NativeMethods.mouse_event(upFlag, 0, 0, 0, nint.Zero);
                 }
                 else
                 {
@@ -216,12 +241,16 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
                 if (_sendInputs == SendMouseInputsNativeCore)
                 {
                     SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
+                    NativeMethods.mouse_event(downFlag, 0, 0, 0, nint.Zero);
                     Thread.Sleep(15);
                     SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
+                    NativeMethods.mouse_event(upFlag, 0, 0, 0, nint.Zero);
                     Thread.Sleep(40);
                     SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
+                    NativeMethods.mouse_event(downFlag, 0, 0, 0, nint.Zero);
                     Thread.Sleep(15);
                     SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
+                    NativeMethods.mouse_event(upFlag, 0, 0, 0, nint.Zero);
                 }
                 else
                 {
@@ -715,6 +744,18 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
 
         try
         {
+            nint captureHwnd = NativeMethods.GetCapture();
+            if (captureHwnd != nint.Zero && (!NativeMethods.IsWindow(captureHwnd) || !NativeMethods.IsWindowVisible(captureHwnd) || NativeMethods.IsIconic(captureHwnd)))
+            {
+                NativeMethods.ReleaseCapture();
+            }
+        }
+        catch
+        {
+        }
+
+        try
+        {
             for (int i = 0; i < slice.Length; i++)
             {
                 var input = slice[i];
@@ -1106,5 +1147,9 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool IsWindowVisible(nint hWnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool IsIconic(nint hWnd);
     }
 }

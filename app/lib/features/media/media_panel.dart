@@ -134,9 +134,9 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
                                   ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                               child: Image.memory(
                                 _decodedThumb!,
-                                cacheWidth: 160,
+                                cacheWidth: 640,
                                 fit: BoxFit.cover,
-                                filterQuality: FilterQuality.low,
+                                filterQuality: FilterQuality.medium,
                                 color: Colors.black.withValues(alpha: 0.48),
                                 colorBlendMode: BlendMode.darken,
                               ),

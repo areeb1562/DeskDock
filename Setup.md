@@ -92,5 +92,5 @@ cd /d c:\Project\DeskDock && powershell -NoProfile -ExecutionPolicy Bypass -File
 # Goes To - C:\Project\DeskDock\publish\agent\DeskDock.Agent.exe
 
 # To Build the App.APK
-cd /d c:\Project\DeskDock\app && set "JAVA_HOME=C:\Program Files\Android\Android Studio\jbr" && call flutter build apk --release
+cd /d c:\Project\DeskDock\app && set "JAVA_HOME=C:\Program Files\Android\Android Studio\jbr" && call flutter build apk --release --android-skip-build-dependency-validation
 # Goes To - C:\Project\DeskDock\app\build\app\outputs\flutter-apk\app-release.apk

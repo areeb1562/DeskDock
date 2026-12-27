@@ -409,14 +409,31 @@ public sealed class WindowsMediaEngine : IMediaEngine, IDisposable
         {
             using var winrtStream = await thumbnailRef.OpenReadAsync();
             using var netStream = winrtStream.AsStreamForRead();
-            using var sourceImage = Image.FromStream(netStream);
+
+            // Read the raw image stream into memory first
+            using var rawMs = new MemoryStream();
+            await netStream.CopyToAsync(rawMs).ConfigureAwait(false);
+            byte[] rawBytes = rawMs.ToArray();
+            if (rawBytes.Length == 0) return null;
+
+            rawMs.Position = 0;
+            using var sourceImage = Image.FromStream(rawMs);
+            int w = sourceImage.Width;
+            int h = sourceImage.Height;
+
+            // If the image is already square (standard for Spotify, Apple Music, Tidal, etc.)
+            // and within high-res limit (<= 1440px and <= 2.5MB), return the original
+            // pristine uncompressed bytes directly! Zero recompression artifacts, zero GDI+ degradation!
+            bool isRoughlySquare = Math.Abs(w - h) <= (int)(Math.Max(w, h) * 0.05);
+            if (isRoughlySquare && w <= 1440 && h <= 1440 && rawBytes.Length <= 2_500_000)
+            {
+                return Convert.ToBase64String(rawBytes);
+            }
+
             using var sourceBitmap = new Bitmap(sourceImage);
+            var crop = isRoughlySquare ? new Rectangle(0, 0, w, h) : FindLetterboxCropBounds(sourceBitmap);
 
-            // Trim symmetric black/dark pillarbox & letterbox bars (e.g. YouTube Music Topic art tracks)
-            // so album artwork fills the full card width cleanly without side/top bars.
-            var crop = FindLetterboxCropBounds(sourceBitmap);
-
-            const int maxSize = 640;
+            const int maxSize = 1200;
             int targetW = crop.Width;
             int targetH = crop.Height;
             if (targetW > maxSize || targetH > maxSize)
@@ -430,7 +447,9 @@ public sealed class WindowsMediaEngine : IMediaEngine, IDisposable
             using (var g = Graphics.FromImage(resized))
             {
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.SmoothingMode = SmoothingMode.HighQuality;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.CompositingQuality = CompositingQuality.HighQuality;
                 g.DrawImage(
                     sourceBitmap,
                     new Rectangle(0, 0, targetW, targetH),
@@ -444,7 +463,7 @@ public sealed class WindowsMediaEngine : IMediaEngine, IDisposable
             if (jpegEncoder is not null)
             {
                 using var encoderParams = new EncoderParameters(1);
-                encoderParams.Param[0] = new EncoderParameter(Encoder.Quality, 90L);
+                encoderParams.Param[0] = new EncoderParameter(Encoder.Quality, 96L);
                 resized.Save(outStream, jpegEncoder, encoderParams);
             }
             else
@@ -465,6 +484,13 @@ public sealed class WindowsMediaEngine : IMediaEngine, IDisposable
         int w = bitmap.Width;
         int h = bitmap.Height;
         if (w < 32 || h < 32)
+        {
+            return new Rectangle(0, 0, w, h);
+        }
+
+        // Only search for letterbox/pillarbox if the image is noticeably non-square (e.g. 16:9 or 4:3 video thumbnail)
+        double ratio = (double)w / h;
+        if (ratio >= 0.95 && ratio <= 1.05)
         {
             return new Rectangle(0, 0, w, h);
         }

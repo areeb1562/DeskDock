@@ -590,7 +590,7 @@ class _LeftSidebar extends StatelessWidget {
     };
 
     return Container(
-      width: 84,
+      width: 58,
       decoration: BoxDecoration(
         color: palette.isFlatMatte
             ? palette.background
@@ -599,7 +599,7 @@ class _LeftSidebar extends StatelessWidget {
           right: BorderSide(color: palette.borderSubtle),
         ),
       ),
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+      padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -628,50 +628,34 @@ class _LeftSidebar extends StatelessWidget {
               onTap: () => context.push('/pairing'),
               borderRadius: BorderRadius.circular(12),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        const Icon(
-                          CupertinoIcons.desktopcomputer,
-                          size: 18,
-                          color: DockTheme.textSecondary,
-                        ),
-                        Positioned(
-                          right: -3,
-                          top: -2,
-                          child: Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: dotColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFF0A0E1A),
-                                width: 1.2,
-                              ),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Center(
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Icon(
+                        CupertinoIcons.desktopcomputer,
+                        size: 20,
+                        color: DockTheme.textSecondary,
+                      ),
+                      Positioned(
+                        right: -3,
+                        top: -2,
+                        child: Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: dotColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFF0A0E1A),
+                              width: 1.2,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      state.phase == ConnectionPhase.connected
-                          ? (state.hostName ?? 'PC')
-                          : 'Pair PC',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: DockTheme.textSecondary,
-                        fontWeight: FontWeight.w500,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -696,53 +680,58 @@ class _SidebarIconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = DockTheme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: selected && palette.isFlatMatte
-              ? palette.surfaceElevated
-              : null,
-          gradient: selected && !palette.isFlatMatte
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    palette.accent.withValues(alpha: 0.28),
-                    palette.accentIndigo.withValues(alpha: 0.16),
-                  ],
-                )
-              : null,
-          border: Border.all(
-            color: selected
-                ? palette.accent.withValues(alpha: 0.7)
-                : Colors.transparent,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              selected ? spec.activeIcon : spec.icon,
-              size: 19,
-              color: selected ? palette.textPrimary : palette.textSecondary,
+    return Tooltip(
+      message: spec.label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            color: selected && palette.isFlatMatte
+                ? palette.surfaceElevated
+                : null,
+            gradient: selected && !palette.isFlatMatte
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      palette.accent.withValues(alpha: 0.28),
+                      palette.accentIndigo.withValues(alpha: 0.16),
+                    ],
+                  )
+                : null,
+            border: Border.all(
+              color: selected
+                  ? palette.accent.withValues(alpha: 0.7)
+                  : Colors.transparent,
             ),
-            const SizedBox(height: 3),
-            Text(
-              spec.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(
+                selected ? spec.activeIcon : spec.icon,
+                size: 21,
                 color: selected ? palette.textPrimary : palette.textSecondary,
               ),
-            ),
-          ],
+              Opacity(
+                opacity: 0.001,
+                child: SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: Center(
+                    child: Text(
+                      spec.label,
+                      style: const TextStyle(fontSize: 1),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
