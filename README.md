@@ -8,8 +8,8 @@ Put your phone under your monitor, connect it to the same Wi-Fi as your PC, and 
 
 | Platform | File | Size | Download |
 | :--- | :--- | :---: | :---: |
-| **Windows** | `DeskDock.Agent.exe` | 65.9 MB | [![Windows Agent](https://img.shields.io/badge/Windows%20Agent-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/areeb1562/DeskDock/raw/main/releases/DeskDock.Agent.exe) |
-| **Android** | `DeskDock.apk` | 67.8 MB | [![Android EXE](https://img.shields.io/badge/Android%20EXE-34A853?style=for-the-badge&logo=android&logoColor=white)](https://github.com/areeb1562/DeskDock/raw/main/releases/DeskDock.apk) |
+| **Windows** | 65.9 MB | [![Windows Agent](https://img.shields.io/badge/Windows%20Agent-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/areeb1562/DeskDock/raw/main/releases/DeskDock.Agent.exe) |
+| **Android** | 67.8 MB | [![Android EXE](https://img.shields.io/badge/Android%20EXE-34A853?style=for-the-badge&logo=android&logoColor=white)](https://github.com/areeb1562/DeskDock/raw/main/releases/DeskDock.apk) |
 
 ## What it does
 
