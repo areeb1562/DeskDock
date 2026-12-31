@@ -734,7 +734,11 @@ class _ControlsDeck extends StatelessWidget {
                       : CupertinoIcons.speaker_2_fill,
                   enabled: enabled,
                   height: compact ? 36 : 40,
-                  fillColor: audio.muted ? DockTheme.danger : DockTheme.accent,
+                  fillColor: audio.muted
+                      ? DockTheme.danger
+                      : (DockTheme.of(context).isLight
+                          ? Colors.white
+                          : DockTheme.accent),
                   label: audio.muted ? 'Muted' : '${audio.volume}%',
                   onDragStart: controller.beginVolumeDrag,
                   onDragUpdate: controller.updateVolumeOptimistic,

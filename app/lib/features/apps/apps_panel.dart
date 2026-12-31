@@ -86,13 +86,16 @@ class _AppsPanelState extends ConsumerState<AppsPanel> {
                     itemBuilder: (context, index) {
                       final app = filtered[index];
                       final isLastLaunched = state.lastLaunchedAppId == app.id;
+                      final palette = DockTheme.of(context);
                       return FrostedSquircle(
                         radius: 20,
                         blurSigma: 0,
                         borderColor: isLastLaunched
-                            ? DockTheme.accent
-                            : DockTheme.borderSubtle,
-                        tintColor: const Color(0xBD161A26),
+                            ? palette.accent
+                            : palette.borderSubtle,
+                        tintColor: palette.isFlatMatte
+                            ? palette.surface
+                            : const Color(0xBD161A26),
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
@@ -212,21 +215,26 @@ class _AppsSearchPillState extends ConsumerState<AppsSearchPill> {
       );
     }
 
+    final palette = DockTheme.of(context);
     return Container(
       key: const ValueKey('apps-search-pill'),
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 11),
       decoration: BoxDecoration(
-        color: const Color(0x9E161B2A),
+        color: palette.isLight ? palette.surface : const Color(0x9E161B2A),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        border: Border.all(
+          color: palette.isLight
+              ? palette.borderSubtle
+              : Colors.white.withValues(alpha: 0.14),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             CupertinoIcons.search,
             size: 14,
-            color: DockTheme.textSecondary,
+            color: palette.textSecondary,
           ),
           const SizedBox(width: 7),
           Expanded(
@@ -234,17 +242,17 @@ class _AppsSearchPillState extends ConsumerState<AppsSearchPill> {
               controller: _controller,
               onChanged: (v) =>
                   ref.read(appsSearchQueryProvider.notifier).setQuery(v),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: DockTheme.textPrimary,
+                color: palette.textPrimary,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
                 filled: false,
                 hintText: 'Search apps…',
                 hintStyle: TextStyle(
                   fontSize: 12.5,
-                  color: DockTheme.textTertiary,
+                  color: palette.textTertiary,
                 ),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,

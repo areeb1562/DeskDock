@@ -201,7 +201,8 @@ class _CirclePowerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeAccent = enabled ? accent : DockTheme.textTertiary;
+    final palette = DockTheme.of(context);
+    final activeAccent = enabled ? accent : palette.textTertiary;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -211,18 +212,22 @@ class _CirclePowerButton extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: enabled
-                ? const Color(0xD9161B2A)
-                : const Color(0x8C121622),
+            color: palette.isLight
+                ? (enabled ? palette.surface : palette.surfaceElevated)
+                : (enabled ? const Color(0xD9161B2A) : const Color(0x8C121622)),
             border: Border.all(
-              color: enabled
-                  ? Colors.white.withValues(alpha: 0.16)
-                  : Colors.white.withValues(alpha: 0.08),
+              color: palette.isLight
+                  ? palette.borderSubtle
+                  : (enabled
+                      ? Colors.white.withValues(alpha: 0.16)
+                      : Colors.white.withValues(alpha: 0.08)),
               width: 1.1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.34),
+                color: Colors.black.withValues(
+                  alpha: palette.isLight ? 0.08 : 0.34,
+                ),
                 blurRadius: 12,
                 offset: const Offset(0, 6),
               ),
@@ -254,7 +259,7 @@ class _CirclePowerButton extends StatelessWidget {
             fontSize: 14.5,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
-            color: enabled ? DockTheme.textPrimary : DockTheme.textSecondary,
+            color: enabled ? palette.textPrimary : palette.textSecondary,
           ),
         ),
       ],

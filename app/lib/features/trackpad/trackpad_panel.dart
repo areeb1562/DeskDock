@@ -516,6 +516,7 @@ class _TrackpadPanelState extends ConsumerState<TrackpadPanel>
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final barHeight = (keyboardOpen || bottomInset > 20) ? 44.0 : 56.0;
 
+    final palette = DockTheme.of(context);
     return DockPanelShell(
       title: 'Trackpad',
       icon: CupertinoIcons.hand_draw_fill,
@@ -526,10 +527,12 @@ class _TrackpadPanelState extends ConsumerState<TrackpadPanel>
       child: FrostedSquircle(
         radius: 24,
         blurSigma: 0,
-        tintColor: const Color(0xCC0F1422),
-        borderColor: inputEnabled
-            ? Colors.white.withValues(alpha: 0.16)
-            : Colors.white.withValues(alpha: 0.08),
+        tintColor: palette.isLight ? palette.surface : const Color(0xCC0F1422),
+        borderColor: palette.isLight
+            ? palette.borderSubtle
+            : (inputEnabled
+                ? Colors.white.withValues(alpha: 0.16)
+                : Colors.white.withValues(alpha: 0.08)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -548,7 +551,13 @@ class _TrackpadPanelState extends ConsumerState<TrackpadPanel>
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        CustomPaint(painter: _TrackpadSurfacePainter()),
+                        CustomPaint(
+                          painter: _TrackpadSurfacePainter(
+                            dotColor: palette.isLight
+                                ? const Color(0xFF111111).withValues(alpha: 0.09)
+                                : Colors.white.withValues(alpha: 0.035),
+                          ),
+                        ),
                         ValueListenableBuilder<Offset?>(
                           valueListenable: _touchGlowNotifier,
                           builder: (context, glowPos, _) {
@@ -619,7 +628,9 @@ class _TrackpadPanelState extends ConsumerState<TrackpadPanel>
             ),
             Container(
               height: 1,
-              color: Colors.white.withValues(alpha: 0.11),
+              color: palette.isLight
+                  ? palette.hairline
+                  : Colors.white.withValues(alpha: 0.11),
             ),
             SizedBox(
               height: barHeight,
@@ -640,7 +651,9 @@ class _TrackpadPanelState extends ConsumerState<TrackpadPanel>
                   ),
                   Container(
                     width: 1,
-                    color: Colors.white.withValues(alpha: 0.11),
+                    color: palette.isLight
+                        ? palette.hairline
+                        : Colors.white.withValues(alpha: 0.11),
                   ),
                   SizedBox(
                     width: 72,
@@ -652,7 +665,9 @@ class _TrackpadPanelState extends ConsumerState<TrackpadPanel>
                   ),
                   Container(
                     width: 1,
-                    color: Colors.white.withValues(alpha: 0.11),
+                    color: palette.isLight
+                        ? palette.hairline
+                        : Colors.white.withValues(alpha: 0.11),
                   ),
                   Expanded(
                     child: _TrackpadClickButton(
@@ -689,13 +704,18 @@ class _TrackpadKeyboardButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
     return Semantics(
       button: true,
       label: isOpen ? 'Cancel keyboard' : 'Open keyboard',
       child: Material(
-        color: isOpen
-            ? DockTheme.accentCyan.withValues(alpha: 0.16)
-            : const Color(0x66131826),
+        color: palette.isLight
+            ? (isOpen
+                ? palette.surfaceElevated
+                : palette.surfaceElevated.withValues(alpha: 0.55))
+            : (isOpen
+                ? DockTheme.accentCyan.withValues(alpha: 0.16)
+                : const Color(0x66131826)),
         child: InkWell(
           onTap: () {
             HapticFeedback.selectionClick();
@@ -707,7 +727,9 @@ class _TrackpadKeyboardButton extends StatelessWidget {
               child: Icon(
                 isOpen ? CupertinoIcons.xmark : CupertinoIcons.keyboard,
                 size: 19,
-                color: isOpen ? DockTheme.accentCyan : DockTheme.textSecondary,
+                color: palette.isLight
+                    ? (isOpen ? palette.accent : palette.textSecondary)
+                    : (isOpen ? DockTheme.accentCyan : DockTheme.textSecondary),
               ),
             ),
           ),
@@ -723,14 +745,19 @@ class TrackpadSensitivityPill extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final palette = DockTheme.of(context);
     final sensitivity = ref.watch(trackpadSensitivityProvider);
     return Container(
       key: const ValueKey('trackpad-sensitivity-pill'),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0x9E161B2A),
+        color: palette.isLight ? palette.surface : const Color(0x9E161B2A),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        border: Border.all(
+          color: palette.isLight
+              ? palette.borderSubtle
+              : Colors.white.withValues(alpha: 0.14),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -750,7 +777,9 @@ class TrackpadSensitivityPill extends ConsumerWidget {
                 ),
                 decoration: BoxDecoration(
                   color: sensitivity == speed
-                      ? DockTheme.accent.withValues(alpha: 0.35)
+                      ? (palette.isLight
+                          ? palette.accent
+                          : palette.accent.withValues(alpha: 0.35))
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -760,8 +789,10 @@ class TrackpadSensitivityPill extends ConsumerWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: sensitivity == speed
-                        ? Colors.white
-                        : DockTheme.textSecondary,
+                        ? (palette.isLight
+                            ? const Color(0xFFF3ECED)
+                            : Colors.white)
+                        : palette.textSecondary,
                   ),
                 ),
               ),
@@ -834,6 +865,7 @@ class _TrackpadClickButtonState extends State<_TrackpadClickButton> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
     final radius = widget.isLeft
         ? const BorderRadius.only(bottomLeft: Radius.circular(23))
         : const BorderRadius.only(bottomRight: Radius.circular(23));
@@ -850,9 +882,13 @@ class _TrackpadClickButtonState extends State<_TrackpadClickButton> {
           duration: const Duration(milliseconds: 90),
           decoration: BoxDecoration(
             borderRadius: radius,
-            color: _pressed
-                ? DockTheme.accent.withValues(alpha: 0.24)
-                : const Color(0x66131826),
+            color: palette.isLight
+                ? (_pressed
+                    ? palette.borderSubtle
+                    : palette.surfaceElevated.withValues(alpha: 0.55))
+                : (_pressed
+                    ? DockTheme.accent.withValues(alpha: 0.24)
+                    : const Color(0x66131826)),
           ),
           child: Center(
             child: AnimatedContainer(
@@ -861,11 +897,15 @@ class _TrackpadClickButtonState extends State<_TrackpadClickButton> {
               height: 3,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                color: !widget.enabled
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : (_pressed
-                        ? DockTheme.accentCyan
-                        : Colors.white.withValues(alpha: 0.22)),
+                color: palette.isLight
+                    ? (!widget.enabled
+                        ? palette.borderSubtle
+                        : (_pressed ? palette.accent : palette.textTertiary))
+                    : (!widget.enabled
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : (_pressed
+                            ? DockTheme.accentCyan
+                            : Colors.white.withValues(alpha: 0.22))),
               ),
             ),
           ),
@@ -876,10 +916,14 @@ class _TrackpadClickButtonState extends State<_TrackpadClickButton> {
 }
 
 class _TrackpadSurfacePainter extends CustomPainter {
+  const _TrackpadSurfacePainter({required this.dotColor});
+
+  final Color dotColor;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.035)
+      ..color = dotColor
       ..strokeWidth = 1;
 
     const spacing = 28.0;
@@ -891,6 +935,7 @@ class _TrackpadSurfacePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _TrackpadSurfacePainter oldDelegate) =>
+      oldDelegate.dotColor != dotColor;
 }
 
