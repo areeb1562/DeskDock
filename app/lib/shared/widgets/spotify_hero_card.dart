@@ -504,12 +504,14 @@ class MediaPlaybackTimeline extends StatefulWidget {
     required this.enabled,
     this.onSeek,
     this.large = false,
+    this.lightSurface = false,
   });
 
   final MediaSessionModel media;
   final bool enabled;
   final ValueChanged<int>? onSeek;
   final bool large;
+  final bool lightSurface;
 
   @override
   State<MediaPlaybackTimeline> createState() => _MediaPlaybackTimelineState();
@@ -601,7 +603,9 @@ class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
       return Container(
         height: widget.large ? 4.5 : 3.5,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: widget.lightSurface
+              ? const Color(0xFFE6DCDE)
+              : Colors.white.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(99),
         ),
         child: media.hasSession && media.isPlaying
@@ -611,9 +615,12 @@ class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
                   widthFactor: 0.35,
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [DockTheme.accent, DockTheme.accentCyan],
-                      ),
+                      color: widget.lightSurface ? const Color(0xFF111111) : null,
+                      gradient: widget.lightSurface
+                          ? null
+                          : const LinearGradient(
+                              colors: [DockTheme.accent, DockTheme.accentCyan],
+                            ),
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -630,6 +637,7 @@ class _MediaPlaybackTimelineState extends State<MediaPlaybackTimeline> {
       canSeek: canSeek,
       isDragging: isDragging,
       large: widget.large,
+      lightSurface: widget.lightSurface,
       onSeekStart: (sec) {
         HapticFeedback.selectionClick();
         setState(() => _draggingSeekSeconds = sec);
@@ -709,6 +717,7 @@ class MediaProgressBarRow extends StatelessWidget {
     required this.onSeekEnd,
     required this.onSeekCancel,
     this.large = false,
+    this.lightSurface = false,
   });
 
   final int currentSeconds;
@@ -721,6 +730,7 @@ class MediaProgressBarRow extends StatelessWidget {
   final ValueChanged<int> onSeekEnd;
   final VoidCallback onSeekCancel;
   final bool large;
+  final bool lightSurface;
 
   int _computeTargetSeconds(BuildContext ctx, double localDx) {
     final box = ctx.findRenderObject() as RenderBox?;
@@ -777,7 +787,9 @@ class MediaProgressBarRow extends StatelessWidget {
                       duration: const Duration(milliseconds: 110),
                       height: trackHeight,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
+                        color: lightSurface
+                            ? const Color(0xFFE6DCDE)
+                            : Colors.white.withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
@@ -786,11 +798,15 @@ class MediaProgressBarRow extends StatelessWidget {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 110),
                         height: trackHeight,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Colors.white, DockTheme.accentCyan],
-                          ),
-                          borderRadius: BorderRadius.all(Radius.circular(99)),
+                        decoration: BoxDecoration(
+                          color: lightSurface ? const Color(0xFF111111) : null,
+                          gradient: lightSurface
+                              ? null
+                              : const LinearGradient(
+                                  colors: [Colors.white, DockTheme.accentCyan],
+                                ),
+                          borderRadius:
+                              const BorderRadius.all(Radius.circular(99)),
                         ),
                       ),
                     ),
@@ -801,17 +817,23 @@ class MediaProgressBarRow extends StatelessWidget {
                         width: thumbSize,
                         height: thumbSize,
                         decoration: BoxDecoration(
-                          color: isDragging
-                              ? Colors.white
-                              : (canSeek
-                                  ? DockTheme.accentCyan
-                                  : Colors.white70),
+                          color: lightSurface
+                              ? (canSeek
+                                  ? const Color(0xFF111111)
+                                  : const Color(0xFF6B6364))
+                              : (isDragging
+                                  ? Colors.white
+                                  : (canSeek
+                                      ? DockTheme.accentCyan
+                                      : Colors.white70)),
                           shape: BoxShape.circle,
                           boxShadow: isDragging
                               ? [
                                   BoxShadow(
-                                    color:
-                                        DockTheme.accent.withValues(alpha: 0.7),
+                                    color: (lightSurface
+                                            ? const Color(0xFF111111)
+                                            : DockTheme.accent)
+                                        .withValues(alpha: 0.45),
                                     blurRadius: 10,
                                   ),
                                 ]
@@ -832,9 +854,13 @@ class MediaProgressBarRow extends StatelessWidget {
               _formatDuration(currentSeconds),
               style: TextStyle(
                 fontSize: large ? 12 : 10.5,
-                color: isDragging
-                    ? DockTheme.accentCyan
-                    : Colors.white.withValues(alpha: 0.8),
+                color: lightSurface
+                    ? (isDragging
+                        ? const Color(0xFF111111)
+                        : const Color(0xFF6B6364))
+                    : (isDragging
+                        ? DockTheme.accentCyan
+                        : Colors.white.withValues(alpha: 0.8)),
                 fontWeight: isDragging ? FontWeight.w600 : FontWeight.w500,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -843,7 +869,9 @@ class MediaProgressBarRow extends StatelessWidget {
               _formatDuration(durationSeconds),
               style: TextStyle(
                 fontSize: large ? 12 : 10.5,
-                color: Colors.white.withValues(alpha: 0.8),
+                color: lightSurface
+                    ? const Color(0xFF6B6364)
+                    : Colors.white.withValues(alpha: 0.8),
                 fontWeight: FontWeight.w500,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -872,6 +900,7 @@ class MediaTransportIconButton extends StatelessWidget {
     this.padding = 5,
     this.backgroundColor,
     this.activeColor = DockTheme.accentCyan,
+    this.inactiveColor = Colors.white,
   });
 
   final IconData icon;
@@ -882,12 +911,13 @@ class MediaTransportIconButton extends StatelessWidget {
   final double padding;
   final Color? backgroundColor;
   final Color activeColor;
+  final Color inactiveColor;
 
   @override
   Widget build(BuildContext context) {
     final color = !enabled
-        ? Colors.white30
-        : (active ? activeColor : Colors.white);
+        ? inactiveColor.withValues(alpha: 0.35)
+        : (active ? activeColor : inactiveColor);
 
     return Material(
       color: backgroundColor ?? Colors.transparent,

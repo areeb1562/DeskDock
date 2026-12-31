@@ -170,39 +170,62 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
               ),
             ),
 
-            // Deep directional scrim guarantees white typography legibility even over white artwork.
+            // Ambient scrim adapts to dark or Minimal White light mode.
             Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.14),
-                  ),
-                  gradient: const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [
-                      Color(0x9E070A10),
-                      Color(0xD9080B12),
-                      Color(0xEB07090F),
-                    ],
-                  ),
-                ),
+              child: Builder(
+                builder: (context) {
+                  final palette = DockTheme.of(context);
+                  if (palette.isLight) {
+                    return DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: palette.borderSubtle),
+                        color: const Color(0xFFF8F4F5).withValues(
+                          alpha: _decodedThumb != null ? 0.88 : 1.0,
+                        ),
+                      ),
+                    );
+                  }
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.14),
+                      ),
+                      gradient: const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Color(0x9E070A10),
+                          Color(0xD9080B12),
+                          Color(0xEB07090F),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
             Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.14),
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.52),
-                    ],
-                  ),
-                ),
+              child: Builder(
+                builder: (context) {
+                  if (DockTheme.of(context).isLight) {
+                    return const SizedBox.shrink();
+                  }
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.14),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.52),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
 
@@ -456,6 +479,26 @@ class _ControlsDeck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
+    final isLight = palette.isLight;
+    final fg = isLight ? palette.textPrimary : Colors.white;
+    final subFg = isLight
+        ? palette.textSecondary
+        : Colors.white.withValues(alpha: 0.85);
+    final btnBg = isLight
+        ? palette.surfaceElevated
+        : Colors.white.withValues(alpha: 0.1);
+    final softBtnBg = isLight
+        ? palette.surfaceElevated
+        : Colors.white.withValues(alpha: 0.08);
+    final playBg = isLight ? palette.accent : Colors.white;
+    final playFg = isLight ? const Color(0xFFF3ECED) : Colors.black;
+    final statusAccent = isLight
+        ? (sourceColor == const Color(0xFF1DB954)
+            ? palette.success
+            : palette.accent)
+        : sourceColor;
+
     final statusLabel = !media.hasSession
         ? 'IDLE'
         : (media.isPlaying ? 'PLAYING' : 'PAUSED');
@@ -466,10 +509,14 @@ class _ControlsDeck extends StatelessWidget {
         vertical: compact ? 14 : 18,
       ),
       decoration: BoxDecoration(
-        color: const Color(0x780A0D15),
+        color: isLight
+            ? const Color(0xFFF3ECED).withValues(alpha: 0.86)
+            : const Color(0x780A0D15),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.1),
+          color: isLight
+              ? palette.borderSubtle
+              : Colors.white.withValues(alpha: 0.1),
         ),
       ),
       child: Column(
@@ -490,12 +537,12 @@ class _ControlsDeck extends StatelessWidget {
                       vertical: 3.5,
                     ),
                     decoration: BoxDecoration(
-                      color: (media.isPlaying ? sourceColor : Colors.white)
-                          .withValues(alpha: media.isPlaying ? 0.18 : 0.08),
+                      color: (media.isPlaying ? statusAccent : fg)
+                          .withValues(alpha: media.isPlaying ? 0.14 : 0.08),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
-                        color: (media.isPlaying ? sourceColor : Colors.white)
-                            .withValues(alpha: 0.3),
+                        color: (media.isPlaying ? statusAccent : fg)
+                            .withValues(alpha: isLight ? 0.25 : 0.3),
                       ),
                     ),
                     child: Text(
@@ -505,8 +552,10 @@ class _ControlsDeck extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
                         color: media.isPlaying
-                            ? sourceColor
-                            : Colors.white.withValues(alpha: 0.78),
+                            ? statusAccent
+                            : (isLight
+                                ? palette.textSecondary
+                                : Colors.white.withValues(alpha: 0.78)),
                       ),
                     ),
                   ),
@@ -544,13 +593,15 @@ class _ControlsDeck extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         height: 1.15,
                         letterSpacing: -0.6,
-                        color: Colors.white,
-                        shadows: const [
-                          Shadow(
-                            color: Colors.black54,
-                            blurRadius: 8,
-                          ),
-                        ],
+                        color: fg,
+                        shadows: isLight
+                            ? null
+                            : const [
+                                Shadow(
+                                  color: Colors.black54,
+                                  blurRadius: 8,
+                                ),
+                              ],
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -560,14 +611,16 @@ class _ControlsDeck extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: compact ? 13 : 14,
-                        color: Colors.white.withValues(alpha: 0.85),
+                        color: subFg,
                         fontWeight: FontWeight.w500,
-                        shadows: const [
-                          Shadow(
-                            color: Colors.black54,
-                            blurRadius: 6,
-                          ),
-                        ],
+                        shadows: isLight
+                            ? null
+                            : const [
+                                Shadow(
+                                  color: Colors.black54,
+                                  blurRadius: 6,
+                                ),
+                              ],
                       ),
                     ),
                   ],
@@ -583,6 +636,7 @@ class _ControlsDeck extends StatelessWidget {
             media: media,
             enabled: enabled,
             large: true,
+            lightSurface: isLight,
             onSeek: controller.mediaSeek,
           ),
 
@@ -597,9 +651,12 @@ class _ControlsDeck extends StatelessWidget {
                 size: compact ? 16 : 18,
                 padding: compact ? 9 : 11,
                 backgroundColor: media.isShuffleActive
-                    ? sourceColor.withValues(alpha: 0.2)
-                    : Colors.white.withValues(alpha: 0.08),
-                activeColor: sourceColor,
+                    ? (isLight
+                        ? palette.accent.withValues(alpha: 0.14)
+                        : sourceColor.withValues(alpha: 0.2))
+                    : softBtnBg,
+                activeColor: isLight ? palette.accent : sourceColor,
+                inactiveColor: fg,
                 enabled: enabled && media.canShuffle,
                 active: media.isShuffleActive,
                 onTap: () {
@@ -612,7 +669,8 @@ class _ControlsDeck extends StatelessWidget {
                 icon: CupertinoIcons.backward_end_fill,
                 size: compact ? 20 : 23,
                 padding: compact ? 10 : 12,
-                backgroundColor: Colors.white.withValues(alpha: 0.1),
+                backgroundColor: btnBg,
+                inactiveColor: fg,
                 enabled: enabled,
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -621,11 +679,13 @@ class _ControlsDeck extends StatelessWidget {
               ),
               SizedBox(width: compact ? 18 : 24),
               Material(
-                color: Colors.white,
+                color: playBg,
                 shape: const CircleBorder(),
-                elevation: 8,
-                shadowColor: (media.isPlaying ? sourceColor : Colors.black)
-                    .withValues(alpha: 0.45),
+                elevation: isLight ? 3 : 8,
+                shadowColor: (isLight
+                        ? Colors.black
+                        : (media.isPlaying ? sourceColor : Colors.black))
+                    .withValues(alpha: isLight ? 0.18 : 0.45),
                 child: InkWell(
                   onTap: enabled
                       ? () {
@@ -646,7 +706,7 @@ class _ControlsDeck extends StatelessWidget {
                               : CupertinoIcons.play_fill,
                           key: ValueKey(media.isPlaying),
                           size: compact ? 24 : 27,
-                          color: Colors.black,
+                          color: playFg,
                         ),
                       ),
                     ),
@@ -658,7 +718,8 @@ class _ControlsDeck extends StatelessWidget {
                 icon: CupertinoIcons.forward_end_fill,
                 size: compact ? 20 : 23,
                 padding: compact ? 10 : 12,
-                backgroundColor: Colors.white.withValues(alpha: 0.1),
+                backgroundColor: btnBg,
+                inactiveColor: fg,
                 enabled: enabled,
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -673,9 +734,12 @@ class _ControlsDeck extends StatelessWidget {
                 size: compact ? 16 : 18,
                 padding: compact ? 9 : 11,
                 backgroundColor: media.repeatMode != 'none'
-                    ? sourceColor.withValues(alpha: 0.2)
-                    : Colors.white.withValues(alpha: 0.08),
-                activeColor: sourceColor,
+                    ? (isLight
+                        ? palette.accent.withValues(alpha: 0.14)
+                        : sourceColor.withValues(alpha: 0.2))
+                    : softBtnBg,
+                activeColor: isLight ? palette.accent : sourceColor,
+                inactiveColor: fg,
                 enabled: enabled && media.canRepeat,
                 active: media.repeatMode != 'none',
                 onTap: () {
@@ -693,8 +757,10 @@ class _ControlsDeck extends StatelessWidget {
             children: [
               Material(
                 color: audio.muted
-                    ? DockTheme.danger.withValues(alpha: 0.22)
-                    : Colors.white.withValues(alpha: 0.09),
+                    ? palette.danger.withValues(alpha: isLight ? 0.14 : 0.22)
+                    : (isLight
+                        ? palette.surfaceElevated
+                        : Colors.white.withValues(alpha: 0.09)),
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   onTap: enabled
@@ -711,8 +777,10 @@ class _ControlsDeck extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: audio.muted
-                            ? DockTheme.danger.withValues(alpha: 0.5)
-                            : Colors.white.withValues(alpha: 0.14),
+                            ? palette.danger.withValues(alpha: 0.5)
+                            : (isLight
+                                ? palette.borderSubtle
+                                : Colors.white.withValues(alpha: 0.14)),
                       ),
                     ),
                     child: Icon(
@@ -720,7 +788,7 @@ class _ControlsDeck extends StatelessWidget {
                           ? CupertinoIcons.speaker_slash_fill
                           : CupertinoIcons.speaker_2_fill,
                       size: 17,
-                      color: audio.muted ? DockTheme.danger : Colors.white,
+                      color: audio.muted ? palette.danger : fg,
                     ),
                   ),
                 ),
@@ -735,10 +803,8 @@ class _ControlsDeck extends StatelessWidget {
                   enabled: enabled,
                   height: compact ? 36 : 40,
                   fillColor: audio.muted
-                      ? DockTheme.danger
-                      : (DockTheme.of(context).isLight
-                          ? Colors.white
-                          : DockTheme.accent),
+                      ? palette.danger
+                      : (isLight ? palette.accent : DockTheme.accent),
                   label: audio.muted ? 'Muted' : '${audio.volume}%',
                   onDragStart: controller.beginVolumeDrag,
                   onDragUpdate: controller.updateVolumeOptimistic,
@@ -767,8 +833,13 @@ class _AudioOutputBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
+    final isLight = palette.isLight;
+    final fg = isLight ? palette.textPrimary : Colors.white;
     return Material(
-      color: Colors.black.withValues(alpha: 0.38),
+      color: isLight
+          ? palette.surfaceElevated
+          : Colors.black.withValues(alpha: 0.38),
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: enabled ? onTap : null,
@@ -779,16 +850,18 @@ class _AudioOutputBadge extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.14),
+              color: isLight
+                  ? palette.borderSubtle
+                  : Colors.white.withValues(alpha: 0.14),
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 CupertinoIcons.hifispeaker_fill,
                 size: 13,
-                color: DockTheme.accentCyan,
+                color: isLight ? palette.textPrimary : DockTheme.accentCyan,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -796,10 +869,10 @@ class _AudioOutputBadge extends StatelessWidget {
                   deviceName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white,
+                    color: fg,
                   ),
                 ),
               ),
@@ -807,7 +880,9 @@ class _AudioOutputBadge extends StatelessWidget {
               Icon(
                 CupertinoIcons.chevron_down,
                 size: 11,
-                color: Colors.white.withValues(alpha: 0.65),
+                color: isLight
+                    ? palette.textSecondary
+                    : Colors.white.withValues(alpha: 0.65),
               ),
             ],
           ),

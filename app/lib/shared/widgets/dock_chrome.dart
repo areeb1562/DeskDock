@@ -107,7 +107,7 @@ class ConnectionStatusPill extends StatelessWidget {
     };
 
     return Material(
-      color: palette.background,
+      color: palette.isLight ? palette.surface : palette.background,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -119,9 +119,11 @@ class ConnectionStatusPill extends StatelessWidget {
             border: Border.all(color: palette.borderSubtle),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
+                color: Colors.black.withValues(
+                  alpha: palette.isLight ? 0.06 : 0.45,
+                ),
+                blurRadius: palette.isLight ? 10 : 16,
+                offset: const Offset(0, 3),
               ),
             ],
           ),

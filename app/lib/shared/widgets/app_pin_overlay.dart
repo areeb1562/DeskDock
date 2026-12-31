@@ -67,6 +67,15 @@ class AppPinPadState extends State<AppPinPad> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
+    final isLight = palette.isLight;
+    final fg = isLight ? palette.textPrimary : Colors.white;
+    final subFg = isLight
+        ? palette.textSecondary
+        : Colors.white.withValues(alpha: 0.56);
+    final effectiveAccent = isLight && widget.accentColor == Colors.white
+        ? palette.accent
+        : widget.accentColor;
     final hasError = widget.errorText != null;
     final statusMessage = widget.errorText ?? widget.subtitle;
 
@@ -83,8 +92,8 @@ class AppPinPadState extends State<AppPinPad> {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: fg,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
@@ -97,9 +106,7 @@ class AppPinPadState extends State<AppPinPad> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: hasError
-                    ? DockTheme.danger
-                    : Colors.white.withValues(alpha: 0.56),
+                color: hasError ? palette.danger : subFg,
                 fontSize: 12.5,
                 fontWeight: hasError ? FontWeight.w600 : FontWeight.w500,
                 height: 1.25,
@@ -121,14 +128,14 @@ class AppPinPadState extends State<AppPinPad> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: filled
-                          ? (hasError ? DockTheme.danger : widget.accentColor)
+                          ? (hasError ? palette.danger : effectiveAccent)
                           : Colors.transparent,
                       border: Border.all(
                         color: hasError
-                            ? DockTheme.danger.withValues(alpha: 0.9)
+                            ? palette.danger.withValues(alpha: 0.9)
                             : (filled
-                                ? widget.accentColor
-                                : Colors.white.withValues(alpha: 0.28)),
+                                ? effectiveAccent
+                                : fg.withValues(alpha: 0.28)),
                         width: 1.4,
                       ),
                     ),
@@ -138,19 +145,19 @@ class AppPinPadState extends State<AppPinPad> {
             ),
             const SizedBox(height: 18),
             if (widget.busy)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 108),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 108),
                 child: CupertinoActivityIndicator(
-                  color: Colors.white,
+                  color: fg,
                   radius: 13,
                 ),
               )
             else ...[
-              _buildRow([1, 2, 3]),
+              _buildRow([1, 2, 3], fg),
               const SizedBox(height: 10),
-              _buildRow([4, 5, 6]),
+              _buildRow([4, 5, 6], fg),
               const SizedBox(height: 10),
-              _buildRow([7, 8, 9]),
+              _buildRow([7, 8, 9], fg),
               const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -160,10 +167,10 @@ class AppPinPadState extends State<AppPinPad> {
                   _CirclePinKey(
                     key: const ValueKey('pin-key-0'),
                     onTap: () => _appendDigit(0),
-                    child: const Text(
+                    child: Text(
                       '0',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: fg,
                         fontSize: 21,
                         fontWeight: FontWeight.w400,
                       ),
@@ -175,9 +182,7 @@ class AppPinPadState extends State<AppPinPad> {
                     onTap: _pin.isEmpty ? null : _backspace,
                     child: Icon(
                       CupertinoIcons.delete_left_fill,
-                      color: _pin.isEmpty
-                          ? Colors.white.withValues(alpha: 0.42)
-                          : Colors.white,
+                      color: _pin.isEmpty ? fg.withValues(alpha: 0.36) : fg,
                       size: 19,
                     ),
                   ),
@@ -194,7 +199,7 @@ class AppPinPadState extends State<AppPinPad> {
     );
   }
 
-  Widget _buildRow(List<int> digits) {
+  Widget _buildRow(List<int> digits, Color fg) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -205,8 +210,8 @@ class AppPinPadState extends State<AppPinPad> {
             onTap: () => _appendDigit(digits[i]),
             child: Text(
               '${digits[i]}',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: fg,
                 fontSize: 21,
                 fontWeight: FontWeight.w400,
               ),
@@ -230,14 +235,17 @@ class _CirclePinKey extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
+    final isLight = palette.isLight;
+    final rippleBase = isLight ? palette.textPrimary : Colors.white;
     return Material(
-      color: const Color(0xFF232326),
+      color: isLight ? palette.surfaceElevated : const Color(0xFF232326),
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        splashColor: Colors.white.withValues(alpha: 0.16),
-        highlightColor: Colors.white.withValues(alpha: 0.08),
+        splashColor: rippleBase.withValues(alpha: 0.16),
+        highlightColor: rippleBase.withValues(alpha: 0.08),
         child: SizedBox(
           width: 52,
           height: 52,
@@ -248,15 +256,18 @@ class _CirclePinKey extends StatelessWidget {
   }
 }
 
-BoxDecoration _pinCardDecoration() {
+BoxDecoration _pinCardDecoration(DockPalette palette) {
+  final isLight = palette.isLight;
   return BoxDecoration(
-    color: const Color(0xFF141416),
+    color: isLight ? palette.surface : const Color(0xFF141416),
     borderRadius: BorderRadius.circular(28),
-    border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
+    border: Border.all(
+      color: isLight ? palette.borderSubtle : Colors.white.withValues(alpha: 0.11),
+    ),
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withValues(alpha: 0.65),
-        blurRadius: 32,
+        color: Colors.black.withValues(alpha: isLight ? 0.10 : 0.65),
+        blurRadius: isLight ? 24 : 32,
         offset: const Offset(0, 14),
       ),
     ],
@@ -311,11 +322,15 @@ class _AppLockScreenState extends State<AppLockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
+    final isLight = palette.isLight;
     return PopScope(
       canPop: false,
       child: Material(
         key: const Key('app-lock-screen'),
-        color: Colors.black.withValues(alpha: 0.94),
+        color: isLight
+            ? const Color(0xFFF3ECED).withValues(alpha: 0.96)
+            : Colors.black.withValues(alpha: 0.94),
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -324,14 +339,16 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                decoration: _pinCardDecoration(),
+                decoration: _pinCardDecoration(palette),
                 child: AppPinPad(
                   key: _padKey,
                   title: _quitMode ? 'Quit DeskDock' : 'Enter PIN',
                   subtitle: _quitMode
                       ? 'Enter 4-digit PIN to exit DeskDock'
                       : 'DeskDock Locked',
-                  accentColor: _quitMode ? DockTheme.danger : Colors.white,
+                  accentColor: _quitMode
+                      ? palette.danger
+                      : (isLight ? palette.accent : Colors.white),
                   errorText: _error,
                   busy: _busy,
                   onSubmit: _handleSubmit,
@@ -339,8 +356,10 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     key: const ValueKey('lock-quit-btn'),
                     style: TextButton.styleFrom(
                       foregroundColor: _quitMode
-                          ? Colors.white.withValues(alpha: 0.72)
-                          : DockTheme.danger,
+                          ? (isLight
+                              ? palette.textSecondary
+                              : Colors.white.withValues(alpha: 0.72))
+                          : palette.danger,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 4,
@@ -438,6 +457,7 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -445,7 +465,7 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
         constraints: const BoxConstraints(maxWidth: 360, maxHeight: 406),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-          decoration: _pinCardDecoration(),
+          decoration: _pinCardDecoration(palette),
           child: AppPinPad(
             key: _padKey,
             title: widget.title,
@@ -456,7 +476,9 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
             onSubmit: _verify,
             footerAction: TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: Colors.white.withValues(alpha: 0.65),
+                foregroundColor: palette.isLight
+                    ? palette.textSecondary
+                    : Colors.white.withValues(alpha: 0.65),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 4,
@@ -594,6 +616,7 @@ class _ManagePinDialogState extends State<_ManagePinDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -601,16 +624,16 @@ class _ManagePinDialogState extends State<_ManagePinDialog> {
         constraints: const BoxConstraints(maxWidth: 360, maxHeight: 406),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-          decoration: _pinCardDecoration(),
+          decoration: _pinCardDecoration(palette),
           child: _step == _ManagePinStep.chooseAction
-              ? _buildActionChooser()
-              : _buildPadStep(),
+              ? _buildActionChooser(palette)
+              : _buildPadStep(palette),
         ),
       ),
     );
   }
 
-  Widget _buildPadStep() {
+  Widget _buildPadStep(DockPalette palette) {
     final String title;
     final String subtitle;
     switch (_step) {
@@ -637,7 +660,9 @@ class _ManagePinDialogState extends State<_ManagePinDialog> {
       onSubmit: _handlePadSubmit,
       footerAction: TextButton(
         style: TextButton.styleFrom(
-          foregroundColor: Colors.white.withValues(alpha: 0.65),
+          foregroundColor: palette.isLight
+              ? palette.textSecondary
+              : Colors.white.withValues(alpha: 0.65),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           minimumSize: Size.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -648,39 +673,40 @@ class _ManagePinDialogState extends State<_ManagePinDialog> {
     );
   }
 
-  Widget _buildActionChooser() {
+  Widget _buildActionChooser(DockPalette palette) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Manage App Lock PIN',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: DockTheme.textPrimary,
+            color: palette.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Update your 4-digit PIN or turn App Lock off.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: DockTheme.textSecondary, fontSize: 12.5),
+          style: TextStyle(color: palette.textSecondary, fontSize: 12.5),
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),
           Text(
             _error!,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: DockTheme.danger, fontSize: 12),
+            style: TextStyle(color: palette.danger, fontSize: 12),
           ),
         ],
         const SizedBox(height: 18),
         FilledButton.icon(
           key: const ValueKey('pin-change-btn'),
           style: FilledButton.styleFrom(
-            backgroundColor: DockTheme.accent,
+            backgroundColor: palette.accent,
+            foregroundColor: palette.isLight ? const Color(0xFFF3ECED) : null,
             padding: const EdgeInsets.symmetric(vertical: 13),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
