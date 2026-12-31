@@ -207,26 +207,16 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
         {
             case "down":
                 SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: throwOnBlocked);
-                if (_sendInputs == SendMouseInputsNativeCore)
-                {
-                    NativeMethods.mouse_event(downFlag, 0, 0, 0, nint.Zero);
-                }
                 break;
             case "up":
                 SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: throwOnBlocked);
-                if (_sendInputs == SendMouseInputsNativeCore)
-                {
-                    NativeMethods.mouse_event(upFlag, 0, 0, 0, nint.Zero);
-                }
                 break;
             case "click":
                 if (_sendInputs == SendMouseInputsNativeCore)
                 {
                     SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
-                    NativeMethods.mouse_event(downFlag, 0, 0, 0, nint.Zero);
                     Thread.Sleep(15);
                     SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
-                    NativeMethods.mouse_event(upFlag, 0, 0, 0, nint.Zero);
                 }
                 else
                 {
@@ -241,16 +231,12 @@ public sealed class WindowsTrackpadEngine : ITrackpadEngine, IDisposable
                 if (_sendInputs == SendMouseInputsNativeCore)
                 {
                     SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
-                    NativeMethods.mouse_event(downFlag, 0, 0, 0, nint.Zero);
                     Thread.Sleep(15);
                     SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
-                    NativeMethods.mouse_event(upFlag, 0, 0, 0, nint.Zero);
                     Thread.Sleep(40);
                     SendMouseInputs([CreateMouseInput(0, 0, 0, downFlag)], throwOnBlocked: false);
-                    NativeMethods.mouse_event(downFlag, 0, 0, 0, nint.Zero);
                     Thread.Sleep(15);
                     SendMouseInputs([CreateMouseInput(0, 0, 0, upFlag)], throwOnBlocked: false);
-                    NativeMethods.mouse_event(upFlag, 0, 0, 0, nint.Zero);
                 }
                 else
                 {

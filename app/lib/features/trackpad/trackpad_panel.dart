@@ -794,16 +794,21 @@ class _TrackpadClickButton extends StatefulWidget {
 
 class _TrackpadClickButtonState extends State<_TrackpadClickButton> {
   bool _pressed = false;
+  int? _activePointer;
 
-  void _handleDown() {
+  void _handleDown(int pointer) {
     if (!widget.enabled || _pressed) return;
     HapticFeedback.lightImpact();
+    _activePointer = pointer;
     setState(() => _pressed = true);
     widget.onPressDown();
   }
 
-  void _handleUp() {
-    if (!_pressed) return;
+  void _handleUp(int pointer) {
+    if (!_pressed || (_activePointer != null && _activePointer != pointer)) {
+      return;
+    }
+    _activePointer = null;
     setState(() => _pressed = false);
     widget.onPressUp();
   }
@@ -812,6 +817,7 @@ class _TrackpadClickButtonState extends State<_TrackpadClickButton> {
   void didUpdateWidget(covariant _TrackpadClickButton oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.enabled && _pressed) {
+      _activePointer = null;
       _pressed = false;
       widget.onPressUp();
     }
@@ -820,6 +826,7 @@ class _TrackpadClickButtonState extends State<_TrackpadClickButton> {
   @override
   void dispose() {
     if (_pressed) {
+      _activePointer = null;
       widget.onPressUp();
     }
     super.dispose();
@@ -836,9 +843,9 @@ class _TrackpadClickButtonState extends State<_TrackpadClickButton> {
       label: widget.semanticLabel,
       child: Listener(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: (_) => _handleDown(),
-        onPointerUp: (_) => _handleUp(),
-        onPointerCancel: (_) => _handleUp(),
+        onPointerDown: (e) => _handleDown(e.pointer),
+        onPointerUp: (e) => _handleUp(e.pointer),
+        onPointerCancel: (e) => _handleUp(e.pointer),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 90),
           decoration: BoxDecoration(

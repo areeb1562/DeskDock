@@ -6,6 +6,7 @@ class DockPalette extends ThemeExtension<DockPalette> {
   const DockPalette({
     required this.isCatppuccin,
     required this.isFlatMatte,
+    this.isLight = false,
     required this.background,
     required this.surface,
     required this.surfaceElevated,
@@ -33,6 +34,7 @@ class DockPalette extends ThemeExtension<DockPalette> {
 
   final bool isCatppuccin;
   final bool isFlatMatte;
+  final bool isLight;
   final Color background;
   final Color surface;
   final Color surfaceElevated;
@@ -141,10 +143,40 @@ class DockPalette extends ThemeExtension<DockPalette> {
     tileDefaultSurface: Color(0xFF192019),
   );
 
+  static const DockPalette minimalWhite = DockPalette(
+    isCatppuccin: false,
+    isFlatMatte: true,
+    isLight: true,
+    background: Color(0xFFEFE6E8), // Tactile paper sidebar (from Portfolio)
+    surface: Color(0xFFF8F4F5), // Clean paper card over #F3ECED base
+    surfaceElevated: Color(0xFFE6DCDE), // Portfolio --color-placeholder
+    surfaceGlass: Color(0xFFF8F4F5), // Solid matte paper
+    surfaceGlassBright: Color(0xFFE6DCDE), // Solid matte elevated paper
+    hairline: Color(0xFFD6CDD0), // Portfolio --color-line
+    borderSubtle: Color(0xFFD6CDD0), // Crisp warm hairline border
+    accent: Color(0xFF111111), // Portfolio --color-ink
+    accentCyan: Color(0xFF4A4344), // Warm charcoal secondary
+    accentWarm: Color(0xFF8C5A3C), // Subtle warm bronze
+    accentPink: Color(0xFF9E5A63), // Muted editorial rose
+    accentIndigo: Color(0xFF2C2829), // Deep charcoal ink
+    success: Color(0xFF2E7D32), // Crisp editorial green
+    warning: Color(0xFFB45309), // Warm amber
+    danger: Color(0xFFC62828), // Clean ink red
+    textPrimary: Color(0xFF111111), // Portfolio --color-ink
+    textSecondary: Color(0xFF6B6364), // Portfolio --color-muted
+    textTertiary: Color(0xFF9A9193), // Subtle muted gray
+    sliderFill: Color(0xFF111111), // Ink fill
+    sliderTrack: Color(0xFFE6DCDE), // Placeholder track
+    sliderFillForeground: Color(0xFFF3ECED), // Paper over ink
+    tileSelectedSurface: Color(0xFFE6DCDE), // Placeholder selected
+    tileDefaultSurface: Color(0xFFF8F4F5), // Crisp paper tile
+  );
+
   @override
   DockPalette copyWith({
     bool? isCatppuccin,
     bool? isFlatMatte,
+    bool? isLight,
     Color? background,
     Color? surface,
     Color? surfaceElevated,
@@ -172,6 +204,7 @@ class DockPalette extends ThemeExtension<DockPalette> {
     return DockPalette(
       isCatppuccin: isCatppuccin ?? this.isCatppuccin,
       isFlatMatte: isFlatMatte ?? this.isFlatMatte,
+      isLight: isLight ?? this.isLight,
       background: background ?? this.background,
       surface: surface ?? this.surface,
       surfaceElevated: surfaceElevated ?? this.surfaceElevated,
@@ -204,6 +237,7 @@ class DockPalette extends ThemeExtension<DockPalette> {
     return DockPalette(
       isCatppuccin: t < 0.5 ? isCatppuccin : other.isCatppuccin,
       isFlatMatte: t < 0.5 ? isFlatMatte : other.isFlatMatte,
+      isLight: t < 0.5 ? isLight : other.isLight,
       background: Color.lerp(background, other.background, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
@@ -272,6 +306,10 @@ abstract final class DockTheme {
       (customWallpaperPath == null || customWallpaperPath.isEmpty) &&
       wallpaperId == 'material_ui';
 
+  static bool isMinimalWhite(String wallpaperId, {String? customWallpaperPath}) =>
+      (customWallpaperPath == null || customWallpaperPath.isEmpty) &&
+      wallpaperId == 'minimal_white';
+
   static DockPalette paletteFor(
     String wallpaperId, {
     String? customWallpaperPath,
@@ -281,6 +319,9 @@ abstract final class DockTheme {
     }
     if (isMaterialUi(wallpaperId, customWallpaperPath: customWallpaperPath)) {
       return DockPalette.materialUi;
+    }
+    if (isMinimalWhite(wallpaperId, customWallpaperPath: customWallpaperPath)) {
+      return DockPalette.minimalWhite;
     }
     return DockPalette.standard;
   }
@@ -296,23 +337,35 @@ abstract final class DockTheme {
   }) {
     final palette =
         paletteFor(wallpaperId, customWallpaperPath: customWallpaperPath);
-    final base = ThemeData.dark(useMaterial3: true);
+    final isLight = palette.isLight;
+    final base = isLight
+        ? ThemeData.light(useMaterial3: true)
+        : ThemeData.dark(useMaterial3: true);
     return base.copyWith(
       scaffoldBackgroundColor: palette.background,
       extensions: <ThemeExtension<dynamic>>[palette],
       cupertinoOverrideTheme: CupertinoThemeData(
-        brightness: Brightness.dark,
+        brightness: isLight ? Brightness.light : Brightness.dark,
         primaryColor: palette.accent,
         scaffoldBackgroundColor: palette.background,
         barBackgroundColor: palette.surfaceGlass,
       ),
-      colorScheme: ColorScheme.dark(
-        surface: palette.surface,
-        primary: palette.accent,
-        secondary: palette.accentWarm,
-        error: palette.danger,
-        onSurface: palette.textPrimary,
-      ),
+      colorScheme: isLight
+          ? ColorScheme.light(
+              surface: palette.surface,
+              primary: palette.accent,
+              secondary: palette.accentWarm,
+              error: palette.danger,
+              onSurface: palette.textPrimary,
+              onPrimary: const Color(0xFFF3ECED),
+            )
+          : ColorScheme.dark(
+              surface: palette.surface,
+              primary: palette.accent,
+              secondary: palette.accentWarm,
+              error: palette.danger,
+              onSurface: palette.textPrimary,
+            ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.surfaceElevated.withValues(alpha: 0.72),

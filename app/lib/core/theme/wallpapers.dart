@@ -14,6 +14,7 @@ class DockWallpaperPreset {
     this.previewCardColor = const Color(0xFF1C1C1E),
     this.previewAccentColor = const Color(0xFF0A84FF),
     this.isFlatTheme = false,
+    this.isLightTheme = false,
   });
 
   final String id;
@@ -26,6 +27,7 @@ class DockWallpaperPreset {
   final Color previewCardColor;
   final Color previewAccentColor;
   final bool isFlatTheme;
+  final bool isLightTheme;
 }
 
 class WallpaperOrb {
@@ -100,24 +102,17 @@ abstract final class DockWallpapers {
       ],
     ),
     DockWallpaperPreset(
-      id: 'solaris_ember',
-      name: 'Solaris Ember',
-      subtitle: 'Warm Sunset Amber & Rose',
-      swatchColor: Color(0xFFFF9F0A),
-      previewAccentColor: Color(0xFFFF9F0A),
-      baseColors: [Color(0xFF0D0608), Color(0xFF231115), Color(0xFF050304)],
-      orbs: [
-        WallpaperOrb(
-          alignment: Alignment(0.75, -0.6),
-          color: Color(0x50FF9F0A),
-          radiusFactor: 0.95,
-        ),
-        WallpaperOrb(
-          alignment: Alignment(-0.65, 0.5),
-          color: Color(0x45FF375F),
-          radiusFactor: 1.0,
-        ),
-      ],
+      id: 'minimal_white',
+      name: 'Minimal White',
+      subtitle: 'Editorial Warm Paper & Ink',
+      swatchColor: Color(0xFFF3ECED),
+      previewSidebarColor: Color(0xFFEFE6E8),
+      previewCardColor: Color(0xFFF8F4F5),
+      previewAccentColor: Color(0xFF111111),
+      isFlatTheme: true,
+      isLightTheme: true,
+      baseColors: [Color(0xFFF3ECED), Color(0xFFF3ECED)],
+      orbs: [],
     ),
     DockWallpaperPreset(
       id: 'catppuccin_mocha',

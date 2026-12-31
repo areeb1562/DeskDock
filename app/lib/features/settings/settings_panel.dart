@@ -852,7 +852,9 @@ class _WallpaperThemeCard extends StatelessWidget {
                   color: preset.previewSidebarColor,
                   border: Border(
                     right: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.08),
+                      color: preset.isLightTheme
+                          ? const Color(0xFF111111).withValues(alpha: 0.1)
+                          : Colors.white.withValues(alpha: 0.08),
                       width: 0.6,
                     ),
                   ),
@@ -874,7 +876,9 @@ class _WallpaperThemeCard extends StatelessWidget {
                     Container(
                       height: 5,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
+                        color: preset.isLightTheme
+                            ? const Color(0xFF111111).withValues(alpha: 0.18)
+                            : Colors.white.withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -898,7 +902,9 @@ class _WallpaperThemeCard extends StatelessWidget {
                                     .withValues(alpha: 0.92),
                                 borderRadius: BorderRadius.circular(5),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.1),
+                                  color: preset.isLightTheme
+                                      ? const Color(0xFF111111).withValues(alpha: 0.12)
+                                      : Colors.white.withValues(alpha: 0.1),
                                   width: 0.6,
                                 ),
                               ),
@@ -923,7 +929,9 @@ class _WallpaperThemeCard extends StatelessWidget {
                                   .withValues(alpha: 0.92),
                               borderRadius: BorderRadius.circular(5),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.1),
+                                color: preset.isLightTheme
+                                    ? const Color(0xFF111111).withValues(alpha: 0.12)
+                                    : Colors.white.withValues(alpha: 0.1),
                                 width: 0.6,
                               ),
                             ),

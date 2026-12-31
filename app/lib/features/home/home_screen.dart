@@ -621,7 +621,7 @@ class _LeftSidebar extends StatelessWidget {
               ),
             ),
           ),
-          Divider(height: 14, color: Colors.white.withValues(alpha: 0.08)),
+          Divider(height: 14, color: palette.hairline),
           Tooltip(
             message: '$hostLabel ($statusText)',
             child: InkWell(
@@ -633,10 +633,10 @@ class _LeftSidebar extends StatelessWidget {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      const Icon(
+                      Icon(
                         CupertinoIcons.desktopcomputer,
                         size: 20,
-                        color: DockTheme.textSecondary,
+                        color: palette.textSecondary,
                       ),
                       Positioned(
                         right: -3,
@@ -648,7 +648,9 @@ class _LeftSidebar extends StatelessWidget {
                             color: dotColor,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF0A0E1A),
+                              color: palette.isFlatMatte
+                                  ? palette.background
+                                  : const Color(0xFF0A0E1A),
                               width: 1.2,
                             ),
                           ),
@@ -814,18 +816,18 @@ class _TopRightBar extends ConsumerWidget {
                           Container(
                             width: 3,
                             height: 3,
-                            decoration: const BoxDecoration(
-                              color: DockTheme.textTertiary,
+                            decoration: BoxDecoration(
+                              color: DockTheme.of(context).textTertiary,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             _formatShortDate(now),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
-                              color: DockTheme.textSecondary,
+                              color: DockTheme.of(context).textSecondary,
                             ),
                           ),
                         ],
@@ -914,10 +916,11 @@ class _RoundHeaderBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
     final button = Opacity(
       opacity: onTap == null ? 0.45 : 1.0,
       child: Material(
-        color: const Color(0x9E161B2A),
+        color: palette.isLight ? palette.surface : const Color(0x9E161B2A),
         shape: const CircleBorder(),
         child: InkWell(
           onTap: onTap,
@@ -926,12 +929,16 @@ class _RoundHeaderBtn extends StatelessWidget {
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+              border: Border.all(
+                color: palette.isLight
+                    ? palette.borderSubtle
+                    : Colors.white.withValues(alpha: 0.14),
+              ),
             ),
             child: Icon(
               icon,
               size: 17,
-              color: iconColor ?? DockTheme.textPrimary,
+              color: iconColor ?? palette.textPrimary,
             ),
           ),
         ),
@@ -1005,7 +1012,7 @@ class _BlueSliderControlCard extends StatelessWidget {
                   child: Icon(
                     icon,
                     size: 15,
-                    color: enabled ? accentEnd : DockTheme.textSecondary,
+                    color: enabled ? accentEnd : palette.textSecondary,
                   ),
                 ),
               ),
@@ -1028,10 +1035,10 @@ class _BlueSliderControlCard extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: DockTheme.textSecondary,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          color: palette.textSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -1044,16 +1051,20 @@ class _BlueSliderControlCard extends StatelessWidget {
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.07),
+                    color: palette.isLight
+                        ? palette.surfaceElevated
+                        : Colors.white.withValues(alpha: 0.07),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.09),
+                      color: palette.isLight
+                          ? palette.borderSubtle
+                          : Colors.white.withValues(alpha: 0.09),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     CupertinoIcons.chevron_right,
                     size: 12,
-                    color: DockTheme.textSecondary,
+                    color: palette.textSecondary,
                   ),
                 ),
               ),
@@ -1063,7 +1074,9 @@ class _BlueSliderControlCard extends StatelessWidget {
             key: ValueKey('home-slider-${title.toLowerCase()}'),
             value: value,
             enabled: enabled,
-            accentColors: accentColors,
+            accentColors: palette.isLight
+                ? [palette.accent, palette.accentIndigo]
+                : accentColors,
             onDragStart: onDragStart,
             onDragUpdate: onDragUpdate,
             onDragEnd: onDragEnd,
@@ -1120,11 +1133,14 @@ class _TactileSliderState extends State<_TactileSlider> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = DockTheme.of(context);
     final clamped = widget.value.clamp(0, 100);
     final fraction = clamped / 100.0;
     final activeColors = widget.enabled
         ? widget.accentColors
-        : const [Color(0xFF475569), Color(0xFF64748B)];
+        : (palette.isLight
+            ? const [Color(0xFFB5ACAD), Color(0xFFA09698)]
+            : const [Color(0xFF475569), Color(0xFF64748B)]);
 
     return Builder(
       builder: (trackCtx) {
@@ -1167,6 +1183,12 @@ class _TactileSliderState extends State<_TactileSlider> {
                       ? _draggingTrackHeight
                       : _trackHeight,
                   activeColors: activeColors,
+                  trackColor: palette.isLight
+                      ? palette.sliderTrack
+                      : const Color(0xE6090D16),
+                  trackBorderColor: palette.isLight
+                      ? palette.borderSubtle
+                      : Colors.white.withValues(alpha: _session.active ? 0.18 : 0.11),
                   glowEnabled: widget.enabled,
                   dragging: _session.active,
                 ),
@@ -1185,6 +1207,8 @@ class _SliderTrackPainter extends CustomPainter {
     required this.hasFill,
     required this.trackHeight,
     required this.activeColors,
+    required this.trackColor,
+    required this.trackBorderColor,
     required this.glowEnabled,
     required this.dragging,
   });
@@ -1193,6 +1217,8 @@ class _SliderTrackPainter extends CustomPainter {
   final bool hasFill;
   final double trackHeight;
   final List<Color> activeColors;
+  final Color trackColor;
+  final Color trackBorderColor;
   final bool glowEnabled;
   final bool dragging;
 
@@ -1205,15 +1231,15 @@ class _SliderTrackPainter extends CustomPainter {
     final trackRect = Rect.fromLTWH(0, top, size.width, trackHeight);
     final trackRRect = RRect.fromRectAndRadius(trackRect, radius);
 
-    // Recessed dark groove
+    // Recessed groove
     canvas.drawRRect(
       trackRRect,
-      Paint()..color = const Color(0xE6090D16),
+      Paint()..color = trackColor,
     );
     canvas.drawRRect(
       trackRRect,
       Paint()
-        ..color = Colors.white.withValues(alpha: dragging ? 0.18 : 0.11)
+        ..color = trackBorderColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.9,
     );
@@ -1241,6 +1267,8 @@ class _SliderTrackPainter extends CustomPainter {
       oldDelegate.trackHeight != trackHeight ||
       oldDelegate.glowEnabled != glowEnabled ||
       oldDelegate.dragging != dragging ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.trackBorderColor != trackBorderColor ||
       oldDelegate.activeColors != activeColors;
 }
 
